@@ -1,1 +1,229 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pixel Legends Mobile</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0d0b1a;
+      color: #f4f2ff;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: linear-gradient(180deg, #17122b 0%, #0d0b1a 100%);
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .auth-bar, .stats, .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .stat {
+      flex: 1 1 30%;
+      background: rgba(0, 0, 0, 0.28);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-label { font-size: 12px; color: #b9b2d8; }
+    .stat-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+    .banner {
+      background: rgba(255, 193, 7, 0.14);
+      border: 1px solid rgba(255, 193, 7, 0.4);
+      color: #ffe082;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .banner.ok {
+      background: rgba(76, 175, 80, 0.15);
+      border-color: rgba(76, 175, 80, 0.45);
+      color: #b9f6ca;
+    }
+    button {
+      min-height: 48px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #6c47ff;
+    }
+    button.secondary { background: rgba(255, 255, 255, 0.14); }
+    button.success { background: #1e9e5a; }
+    button:active { transform: scale(0.98); }
+    .user-email { font-size: 13px; color: #dcd6f7; word-break: break-all; flex: 1; }
+    .list { font-size: 13px; color: #d5d0ec; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card auth-bar">
+      <div id="userInfo" class="user-email">โหมดทดลองเล่น (ยังไม่ล็อกอิน)</div>
+      <button id="loginBtn" type="button">เข้าสู่ระบบด้วย Gmail</button>
+      <button id="logoutBtn" type="button" class="secondary" style="display:none;">ออกจากระบบ</button>
+    </div>
+
+    <div id="statusBanner" class="banner">
+      กำลังเล่นโหมดทดลองเล่น — ล็อกอิน Gmail เพื่อเซฟข้อมูลขึ้นคลาวด์ถาวร
+    </div>
+
+    <div class="card">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">คลื่น (Wave)</div>
+          <div id="waveVal" class="stat-val">1</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">ทอง (Gold)</div>
+          <div id="goldVal" class="stat-val">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">เพชร (Gems)</div>
+          <div id="gemsVal" class="stat-val">0</div>
+        </div>
+      </div>
+      <div id="heroesInfo" class="list">ฮีโร่: -</div>
+    </div>
+
+    <div class="card actions">
+      <button id="clearWaveBtn" type="button" style="flex:1 1 45%;">ผ่านคลื่น (+1 Wave)</button>
+      <button id="summonBtn" type="button" style="flex:1 1 45%;">สุ่มอัญเชิญ (-100 เพชร)</button>
+      <button id="saveNowBtn" type="button" class="success" style="flex:1 1 100%;">เซฟข้อมูลตอนนี้</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      DEFAULT_GAME_STATE,
+      signInWithGmail,
+      signOut,
+      cleanOAuthCallbackUrl,
+      loadPlayerSave,
+      savePlayerSave,
+      supabase,
+    } from './supabase-save.js';
+
+    let gameState = { ...DEFAULT_GAME_STATE };
+
+    const elUser = document.getElementById('userInfo');
+    const elLogin = document.getElementById('loginBtn');
+    const elLogout = document.getElementById('logoutBtn');
+    const elBanner = document.getElementById('statusBanner');
+    const elWave = document.getElementById('waveVal');
+    const elGold = document.getElementById('goldVal');
+    const elGems = document.getElementById('gemsVal');
+    const elHeroes = document.getElementById('heroesInfo');
+
+    function setBanner(text, isOk = false) {
+      elBanner.textContent = text;
+      elBanner.className = isOk ? 'banner ok' : 'banner';
+    }
+
+    function renderUI() {
+      elWave.textContent = gameState.wave;
+      elGold.textContent = gameState.gold.toLocaleString();
+      elGems.textContent = gameState.gems.toLocaleString();
+      elHeroes.textContent = 'ฮีโร่: ' + (gameState.heroes.length ? gameState.heroes.join(', ') : 'ยังไม่มี');
+    }
+
+    async function syncAuthAndSave() {
+      cleanOAuthCallbackUrl();
+      const res = await loadPlayerSave();
+      if (!res.ok) {
+        setBanner('โหลดเซฟไม่สำเร็จ: ' + (res.error || 'เกิดข้อผิดพลาด'));
+        return;
+      }
+      gameState = res.data;
+      renderUI();
+
+      if (res.isGuest) {
+        elUser.textContent = 'โหมดทดลองเล่น (ยังไม่ล็อกอิน)';
+        elLogin.style.display = '';
+        elLogout.style.display = 'none';
+        setBanner('โหมดทดลองเล่น — ข้อมูลเก็บชั่วคราวในเครื่อง ล็อกอิน Gmail เพื่อเซฟถาวร');
+      } else {
+        elUser.textContent = 'ล็อกอินแล้ว: ' + (res.user.email || res.user.id);
+        elLogin.style.display = 'none';
+        elLogout.style.display = '';
+        setBanner('เชื่อมต่อเซฟคลาวด์แล้ว (' + (res.user.email || '') + ')', true);
+      }
+    }
+
+    async function commitSave(label) {
+      renderUI();
+      const saved = await savePlayerSave(gameState);
+      if (saved.data) gameState = saved.data;
+      renderUI();
+      if (saved.ok) {
+        setBanner((label ? label + ' — ' : '') + (saved.message || 'บันทึกแล้ว'), !saved.isGuest);
+      } else {
+        setBanner(saved.message || saved.error || 'บันทึกไม่สำเร็จ');
+      }
+    }
+
+    elLogin.addEventListener('click', async () => {
+      const r = await signInWithGmail();
+      if (!r.ok) setBanner(r.error);
+    });
+
+    elLogout.addEventListener('click', async () => {
+      await signOut();
+      await syncAuthAndSave();
+    });
+
+    document.getElementById('clearWaveBtn').addEventListener('click', async () => {
+      gameState.wave += 1;
+      gameState.gold += 250;
+      gameState.gems += 20;
+      await commitSave('ผ่านคลื่น ' + gameState.wave);
+    });
+
+    document.getElementById('summonBtn').addEventListener('click', async () => {
+      if (gameState.gems < 100) {
+        setBanner('เพชรไม่พอ (ต้องใช้ 100 เพชร กดผ่านคลื่นเพื่อรับเพชรก่อนได้)');
+        return;
+      }
+      gameState.gems -= 100;
+      const pool = ['SSR นักรบเปลวเพลิง', 'UR จอมเวทย์ปิดตา', 'SSR จักรพรรดิเงา', 'SR นักดาบสายลม'];
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      gameState.heroes = [...gameState.heroes, picked];
+      await commitSave('ได้ ' + picked);
+    });
+
+    document.getElementById('saveNowBtn').addEventListener('click', () => commitSave('เซฟมือ'));
+
+    supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+        syncAuthAndSave();
+      }
+    });
+
+    syncAuthAndSave();
+  </script>
+</body>
+</html>
 
