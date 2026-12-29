@@ -9,7 +9,7 @@ const key=()=>randomBytes(24).toString('hex')
 function state(r,w){
 let g=r.g
 if(!g)return {code:r.code,w,waiting:true,v:0}
-return {...g,code:r.code,w,bot:r.bot,now:Date.now(),p:g.p.map((x,i)=>({...x,d:x.d.length,h:i===w?x.h:x.h.length}))}
+return {...g,code:r.code,w,bot:r.bot,now:Date.now(),p:g.p.map((x,i)=>({...x,trap:i===w?x.trap:x.trap==null?null:true,d:x.d.length,h:i===w?x.h:x.h.length}))}
 }
 function send(res,x,status=200){if(!res.destroyed){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(x))}}
 function notify(r){for(let cb of [...r.pending])cb()}
