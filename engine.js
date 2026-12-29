@@ -1,3 +1,4 @@
+import {limit,specials} from './public/burst.js'
 import {ward} from './public/counter.js'
 import {options,rules,skills} from "./public/tactics.js"
 import {cards,count,stats,targets,legal,cost,preset} from './public/game.js'
@@ -5,7 +6,7 @@ import {randomInt} from 'node:crypto'
 function take(p){let j=p.y.findLastIndex(i=>cards[i].s===1);return j<0?null:p.y.splice(j,1)[0]}
 function draw(p,n=1){while(n--&&p.d.length)p.h.push(p.d.pop())}
 function player({name,l,d}){d=[...d];for(let i=d.length-1;i;i--){let j=randomInt(i+1);[d[i],d[j]]=[d[j],d[i]]}
-let p={name,l,d,h:[],y:[],b:[null,null,null],g:3,hp:15,t:0}
+let p={name,l,d,h:[],y:[],b:[null,null,null],g:3,soul:0,hp:15,t:0}
 draw(p,5);if(!p.h.some(i=>cards[i].s)){let j=d.findIndex(i=>cards[i].s);[p.h[0],d[j]]=[d[j],p.h[0]]}return p}
 function heal(p,n){p.hp=Math.min(15,p.hp+n)}
 function ice(q,strong=false){let slots=[0,1,2].filter(j=>q.b[j]&&!q.b[j].ice);if(strong)slots.sort((a,b)=>stats(q,b)[0]-stats(q,a)[0]);if(slots.length)q.b[slots[0]].ice=true}
@@ -64,7 +65,7 @@ let p=g.p[g.a],q=g.p[1-g.a]
 if(p.trap!=null){p.h.push(p.trap);delete p.trap}
 g.until=Date.now()+90000;g.turn++;p.t++
 g.p.forEach(x=>x.reborn=false)
-Object.assign(p,{tactic:false,cast:false,bloom:false,hide:false,pierce:false,buff:0,extra:0})
+Object.assign(p,{burst:false,tactic:false,cast:false,bloom:false,hide:false,pierce:false,buff:0,extra:0})
 p.b.forEach(u=>{if(u){if(u.nextIce){u.ice=true;delete u.nextIce}u.done=false;u.used=false;u.shield=0;u.reflect=false;u.expose=0}})
 if(p.poison){p.hp--;p.poison--;if(p.hp<=0)return}
 if(g.turn>1){p.g=Math.min(10,p.g+2);if(!p.d.length){p.hp=0;return}else draw(p)}
@@ -87,17 +88,22 @@ else if(op==='set'){if(!Number.isInteger(h)||p.trap!=null||p.h[h]==null||cards[p
 else if(op==='end'){
 p.b.forEach(x=>{if(x)Object.assign(x,{ice:false,power:0,crit:0,weaken:0,sneak:false,light:false,mirror:false,puncture:false})});g.a=1-w;start(g)
 }else if(op==="skill"){
- if(!tactic(p,q,j,h,k))return false
- e.id=h;delete e.k
+ const source=Number.isInteger(j)?p.b[j]:null
+ if(!source||!tactic(p,q,j,h,k))return false
+ e.i=source.i;p.soul=Math.min(limit,p.soul+1)
+ e.id=h;if(['h','y'].includes(rules[h][2]))delete e.k
 }else if(op==="play"){
 if(!Number.isInteger(h)||p.h[h]==null)return false
 let i=p.h[h];if(!legal(p,i,j))return false
 e.i=i;p.g-=cost(p,i);p.h.splice(h,1)
 if(cards[i].s)summon(p,q,j,i);else{spell(p,q,i);p.y.push(i)}
-}else if(op==='hit'){
+}else if(op==='hit'||op==='ult'){
+if(op==='ult'&&(!Number.isInteger(j)||!specials(p,q,j).includes(k)))return false
 if(!Number.isInteger(j)||j<0||j>2||!targets(p,q,j).includes(k))return false
 let u=p.b[j],i=u.i,[a,c]=stats(p,j);e.i=i;e.victim=q.b[k]?.i
 u.done=i!==5||!!u.used;u.used=true
+if(op==='ult'){p.soul=0;p.burst=true;a+=3;c++}
+else p.soul=Math.min(limit,p.soul+1)
 let wardType=q.trap==null?-1:ward(q.trap)
 if(wardType===0&&k!==3||wardType===1&&(k===3||q.b[k].sh||a<stats(q,k)[2]))wardType=-1
 if(wardType>=0){e.counter=q.trap;q.y.push(q.trap);delete q.trap}
@@ -115,6 +121,31 @@ if(c>0&&(cards[i].fx===9||p.l===9))q.poison=Math.max(q.poison||0,cards[i].fx===9
 if(a>=stats(q,k)[2]&&kill(q,p,k)){
 if(u.puncture)q.hp--;e.dead=true;}if(cards[i].fx===16||p.pierce)q.hp-=2;if(p.l===15)q.hp--;if(cards[i].fx===15)draw(p);if(i>=40&&cards[i].f===15)p.g++
 }
+if(e.damage>0||e.dead)q.soul=Math.min(limit,q.soul+1)
+if(op==='ult'){
+ switch(cards[i].f){
+ case 0:heal(p,2);break
+ case 1:{let v=take(p);if(v!=null)p.h.push(v);break}
+ case 2:q.hp--;break
+ case 3:u.sh=true;break
+ case 4:ice(q,true);break
+ case 5:p.g+=2;break
+ case 6:heal(p,2);q.hp--;break
+ case 7:heal(p,1);p.g++;break
+ case 8:p.b.forEach(v=>{if(v&&v!==u)v.power=(v.power||0)+2});break
+ case 9:q.poison=Math.max(2,q.poison||0);break
+ case 10:p.hide=true;break
+ case 11:if(p.b[1])p.b[1].sh=true;break
+ case 12:if(p.b.filter(Boolean).length===1){draw(p);p.g++}break
+ case 13:p.poison=0;heal(p,2);break
+ case 14:draw(p);break
+ case 15:if(q.g){q.g--;p.g++}break
+ case 16:u.shield=(u.shield||0)+4;break
+ case 17:bounce(q,q.b.findIndex(v=>v&&cards[v.i].s===1));break
+ case 18:p.g++;u.sh=true;break
+ case 19:[q.b[0],q.b[2]]=[q.b[2],q.b[0]];draw(p);break
+ }
+}
 }else return false
 p.poisonedEnemy=!!q.poison;q.poisonedEnemy=!!p.poison
 p.frozenEnemy=q.b.some(u=>u?.ice);q.frozenEnemy=p.b.some(u=>u?.ice)
@@ -129,6 +160,7 @@ if(cards[i].s)for(let j of [1,0,2])if(!p.b[j]&&legal(p,i,j))return {op:'play',h,
 for(let h of p.h.keys()){let i=p.h[h];if(!cards[i].s&&legal(p,i)&&!(i===26&&p.hp<=3)&&!(i===25&&!p.b.some(x=>x?.done)))return {op:'play',h}}
 if(!p.tactic)for(let j of [1,0,2])if(p.b[j])for(let h of skills(p.b[j].i)){if([2,7,10,12,14,16,18,25,26,28,30,33,35,36,37].includes(h))continue;let k=options(p,q,j,h)[0];if(k!=null)return {op:"skill",j,k,h}}
 for(let j of [0,1,2]){let t=targets(p,q,j);if(!t.length)continue
+if(specials(p,q,j).length)return {op:'ult',j,k:[3,1,0,2].find(k=>t.includes(k))}
 let k=[3,1,0,2].find(k=>t.includes(k)&&(k===3||stats(p,j)[0]>=stats(q,k)[2]))
 if(k!=null)return {op:'hit',j,k}}
 if(p.g&&p.trap==null){let h=p.h.findIndex(i=>!cards[i].s);if(h>=0)return {op:'set',h}}

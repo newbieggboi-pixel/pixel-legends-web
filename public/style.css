@@ -125,3 +125,42 @@ dialog{padding:1.75em}
  .battle .row .slot:first-child .sprite.unique{height:99%}
 }
 .info .artHelp{opacity:.8;display:block;font-size:.78em;margin-top:.7em}
+.battle .stage{overflow:hidden}
+.sprite.unique[data-unit]{animation:none;pointer-events:none}
+.sprite.unique>canvas{position:absolute;left:-38.09524%;top:-13.63636%;width:161.37566%;height:117.42424%;pointer-events:none}
+.actionFX{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;z-index:42}
+.techName{position:absolute;top:21%;left:50%;translate:-50% 0;z-index:45;white-space:nowrap;transform:skew(-6deg);padding:.28em 1.4em;font-size:clamp(14px,1.9vw,30px);background:linear-gradient(90deg,transparent,#071429f5 17% 83%,transparent);text-shadow:0 0 10px var(--t);color:white;pointer-events:none}
+.burstName{border-block:1px solid var(--t);font-weight:900;background:linear-gradient(110deg,#081225,#192e45f5 80%,var(--t));clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);font-style:italic}
+.soul,.fin b{color:#adeaff}
+button.charged,.watchMoves{color:#fff;background:linear-gradient(120deg,#562994,#165288);border:1px solid #c6bdff;box-shadow:0 0 12px #a560ff66}
+.showcase{width:min(79vw,820px);text-align:center}
+.showcase section{margin:.5em auto}
+.showcase button{margin:.22em}
+.showcase .demo{position:relative;overflow:hidden;height:min(53dvh,46vw,465px);background:linear-gradient(#00183130,#00112600 62%,#03142cbb),url(/arena.webp) center/cover;border-radius:.65rem}
+.demoUnit{position:absolute;left:23%;bottom:14%;width:29%;height:59%;translate:-50%}
+.demoUnit.reverse{left:77%}
+.demoUnit:before{content:'';position:absolute;inset:91% 2% -8%;border-radius:50%;background:radial-gradient(ellipse,#0a3459a8,#39ceff70 55%,#05315e 62%,#2ef 64%,#031b36 66%,transparent 72%);box-shadow:0 .5em .8em #0a1d3270}
+.demoUnit>.sprite.unique{height:100%;width:auto;aspect-ratio:63/88;bottom:0}
+.demo .techName{top:6%;font-size:clamp(12px,2vw,21px)}
+@media(orientation:portrait){
+ .showcase .demo{height:min(43dvh,83vw)}
+ .demoUnit{height:49%}
+ .battle .commands button{padding:.42em .43em}
+ .battle .face{font-size:2.3vw}
+ .battle .face .hp{margin-top:.3em}
+ .triggers{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .battle .commands{display:grid;grid-template-columns:repeat(2,1fr);width:22vw;font-size:1.42vw;gap:.3em}
+ .battle .commands button{padding:.65em .25em}
+ .battle .face{font-size:1.28vw}
+ .demoUnit{height:70%}
+ .showcase button{font-size:.9em;padding:.45em .7em}
+}
+.cutin{position:absolute;z-index:44;pointer-events:none;top:12%;height:52%;width:100%;overflow:hidden;clip-path:polygon(0 25%,100% 0,100% 78%,0 100%);background:linear-gradient(100deg,#07182c,#142945 20%,var(--t),#061528 88%)}
+.cutin i{position:absolute;width:min(58%,65vh);aspect-ratio:63/88;left:50%;top:50%;translate:-50% -33%;background-image:var(--pic);background-size:500% 400%;background-position:var(--x) var(--y);mask-image:linear-gradient(90deg,transparent,#000 18% 82%,transparent)}
+.cutin:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(169deg,transparent 0 8px,#ffffff22 9px,transparent 11px 20px);mix-blend-mode:screen}
+.stage .burstName{top:48%}
+@media(orientation:landscape) and (min-height:541px){.battle .commands{display:grid;grid-template-columns:repeat(2,1fr);max-width:24vw;font-size:clamp(12px,1.35vw,18px)}}
+.battle .commands,.battle .tools{z-index:8}
+@media(orientation:landscape){.battle .hand{left:17%;width:57%}.battle .commands{width:22%;max-width:22%}.battle .commands button{min-width:0;padding-inline:.15em}}

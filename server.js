@@ -14,7 +14,7 @@ return {...g,code:r.code,w,bot:r.bot,now:Date.now(),p:g.p.map((x,i)=>({...x,trap
 function send(res,x,status=200){if(!res.destroyed){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(x))}}
 function notify(r){for(let cb of [...r.pending])cb()}
 function step(r,w,m){if(!act(r.g,w,m))return false
-r.next=Date.now()+950;notify(r);return true}
+r.next=Date.now()+(m.op==='ult'?1780:990);notify(r);return true}
 setInterval(()=>{let now=Date.now()
 for(let [code,r] of rooms){
 if(now-r.seen>1200000){rooms.delete(code);continue}

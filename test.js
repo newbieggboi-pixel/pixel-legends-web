@@ -91,3 +91,16 @@ for(let t=0;t<5;t++){
  }
 }
 console.log('5 counter types and unused card return passed')
+for(let {i} of cards.filter(c=>c.s)){
+ let g=game(make(3),make(3)),w=g.a,p=g.p[w],q=g.p[1-w]
+ p.b[0]={i};p.soul=3
+ let m={op:'ult',j:0,k:3}
+ assert(!act(g,w,m));p.soul=4
+ assert(!act(g,w,{...m,k:2}))
+ assert(act(g,w,m))
+ assert.equal(p.soul,0)
+ assert(g.events.at(-1).damage>=2)
+ p.soul=4;p.b[0].done=false
+ assert(!act(g,w,m))
+}
+console.log('420 ultimates and timing restrictions passed')
